@@ -61,17 +61,11 @@ function App() {
     setProcessingProgress(0);
     
     const config = aiConfigRef.current;
-    if (!config.apiKey) {
-      alert('请先配置 AI API Key（点击右上角设置按钮）');
-      setIsProcessing(false);
-      return;
-    }
-
     const { students, questions } = importData;
     const shortQuestions = questions.filter(q => q.type === 'short');
     
     if (shortQuestions.length === 0) {
-      alert('没有需要 AI 评分的简答题');
+      alert('没有需要 AI 评分的简答题，选择/判断题已自动评分完成');
       setIsProcessing(false);
       return;
     }
@@ -84,6 +78,7 @@ function App() {
     for (const student of students) {
       const updatedAnswers = [...student.answers];
       let aiTotalScore = student.aiTotalScore;
+      let totalScore = student.totalScore;
 
       for (const question of shortQuestions) {
         const answerIndex = updatedAnswers.findIndex(a => a.questionId === question.id);
@@ -109,6 +104,7 @@ function App() {
           };
 
           aiTotalScore += result.score;
+          totalScore += result.score;
         } catch (error) {
           console.error('AI评分失败:', error);
         }
@@ -121,6 +117,7 @@ function App() {
         ...student,
         answers: updatedAnswers,
         aiTotalScore,
+        totalScore,
       });
     }
 
@@ -187,14 +184,17 @@ function App() {
   };
 
   const getProgressStyle = () => {
-    return { width: processingProgress + '%' };
+    return { width: processingProgress + '%' } as React.CSSProperties;
   };
+
+  const hasShortQuestions = importData && importData.questions.some(q => q.type === 'short');
+  const hasAutoGradedQuestions = importData && importData.questions.some(q => q.type === 'choice' || q.type === 'judge');
 
   return (
     <div className="App">
       <header className="header">
         <div className="container header-content">
-          <h1 className="header-title">📝 批卷助手</h1>
+          <h1 className="header-title">批卷助手</h1>
           <div className="header-actions">
             <button 
               className="btn btn-secondary"
@@ -228,7 +228,7 @@ function App() {
 
             <div
               className={getUploadAreaClass()}
-              onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+              onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
               onDragLeave={() => setDragOver(false)}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
@@ -250,7 +250,7 @@ function App() {
             </div>
 
             <div style={{ marginTop: 32, textAlign: 'left', background: '#f9fafb', padding: 24, borderRadius: 12 }}>
-              <h3 style={{ marginBottom: 16, color: '#374151' }}>📋 CSV 格式说明</h3>
+              <h3 style={{ marginBottom: 16, color: '#374151' }}>CSV 格式说明</h3>
               <div style={{ fontSize: 14, color: '#6b7280', lineHeight: 2 }}>
                 <p><strong>第1行（题型）：</strong> 选择题 / 判断题 / 简答题</p>
                 <p><strong>第2行（题目）：</strong> 题目内容</p>
@@ -259,7 +259,7 @@ function App() {
                 <p><strong>第5行起：</strong> 学生答题数据</p>
               </div>
               <div style={{ marginTop: 16, padding: 12, background: '#dbeafe', borderRadius: 8, fontSize: 13, color: '#1e40af' }}>
-                <strong>💡 提示：</strong>点击上方"下载模板"按钮查看完整示例
+                <strong>提示：</strong>选择题和判断题导入后自动评分，简答题可用内置免费 AI 初评
               </div>
             </div>
           </div>
@@ -291,7 +291,9 @@ function App() {
                       数据已导入
                     </h3>
                     <p style={{ color: '#6b7280', fontSize: 14 }}>
-                      共 {importData.questions.length} 道题，{importData.students.length} 名学生
+                      共 {importData.questions.length} 道题
+                      {hasAutoGradedQuestions && '（选择/判断已自动评分）'}
+                      {hasShortQuestions && '（简答题待 AI 初评）'}
                     </p>
                   </div>
                   <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -311,14 +313,16 @@ function App() {
                         </div>
                       </div>
                     )}
-                    <button
-                      className="btn btn-primary"
-                      onClick={runAIAssessment}
-                      disabled={isProcessing}
-                    >
-                      <Sparkles size={16} />
-                      {isProcessing ? '评分中...' : 'AI 初评简答题'}
-                    </button>
+                    {hasShortQuestions && (
+                      <button
+                        className="btn btn-primary"
+                        onClick={runAIAssessment}
+                        disabled={isProcessing}
+                      >
+                        <Sparkles size={16} />
+                        {isProcessing ? '评分中...' : 'AI 初评简答题'}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

@@ -30,7 +30,7 @@ export interface Student {
 }
 
 export interface AIConfig {
-  provider: 'openai' | 'custom';
+  provider: 'openai' | 'custom' | 'mock';
   apiKey: string;
   baseUrl?: string;
   model: string;
